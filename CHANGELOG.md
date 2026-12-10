@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0
+
+- Select HTTP API 2.4.0. Review renamed fields and native City and Company lookup methods before upgrading. Collection continuation uses the returned `next` path.
+
 ## 1.13.2 — 2026-11-29
 
 - Updated PHPUnit support for contributors testing on PHP 8.1 and PHP 8.5.

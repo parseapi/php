@@ -12,7 +12,7 @@ namespace ParseAPI;
  */
 final class Client
 {
-	public const VERSION = '1.13.2';
+	public const VERSION = '1.14.0';
 	private const API_VERSION = '2.4.0';
 
 	private const DEFAULT_BASE_URL = 'https://api.parseapi.com';
