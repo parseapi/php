@@ -11,6 +11,38 @@ use PHPUnit\Framework\TestCase;
 
 final class ClientTest extends TestCase
 {
+	public function testResourceSpecificLookupChoices(): void
+	{
+		$cases = [
+			['{"code":"ambiguous_company","matches":[{"id":"co_4qjm36kuqrnn","name":"TEEKAY CORP LTD"}]}', 'id', 'co_4qjm36kuqrnn'],
+			['{"code":"ambiguous_state","matches":[{"country":"AR","state":"F","name":"La Rioja","type":null}]}', 'state', 'F'],
+			['{"code":"ambiguous_county","matches":[{"country":"US","state":null,"county":"01129","name":"Washington County"}]}', 'county', '01129'],
+			['{"code":"ambiguous_emoji","matches":[{"emoji":"#️⃣","name":"Keycap: #"}]}', 'emoji', '#️⃣'],
+		];
+		foreach ($cases as [$body, $field, $expected]) {
+			$client = $this->stubClient([[409, [], $body]]);
+			try { $client->city('fixture'); $this->fail('Expected conflict'); }
+			catch (ParseAPIError $error) { $this->assertSame($expected, $error->matches[0][$field]); }
+		}
+		$client = $this->stubClient([[409, [], '{"code":"ambiguous_postal","countries":["US",null,"gb","GB","XYZ"]}']]);
+		try { $client->city('fixture'); $this->fail('Expected conflict'); }
+		catch (ParseAPIError $error) { $this->assertSame(['US', 'GB'], $error->countries); }
+	}
+
+	public function testSelectedCityNeighborsAndDefaultDictionary(): void
+	{
+		$choice = ['id' => 'city_ybw9xzwp7qrq', 'state' => 'OR'];
+		$conflict = ['code' => 'ambiguous_city', 'matches' => [$choice + ['internal' => 'omit']]];
+		$client = $this->stubClient([[409, [], json_encode($conflict)], [200, [], '{}'], [200, [], '{}']]);
+		try { $client->city('Portland'); $this->fail('Expected conflict'); }
+		catch (ParseAPIError $error) { $this->assertSame([$choice], $error->matches); }
+		$client->cityNearbyId($error->matches[0]['id'], limit: 1);
+		$client->emojiConvert('👍', 'to_shortcodes');
+		$this->assertSame(['2.4.0', '2.4.0', '2.4.0'], array_column(array_column($this->calls, 'headers'), 'X-API-Version'));
+		$this->assertStringEndsWith('/city/id/city_ybw9xzwp7qrq/nearby?limit=1', $this->calls[1]['url']);
+		$this->assertStringContainsString('shortcode_source=cldr', $this->calls[2]['url']);
+	}
+
 	public function testTimeReservedSourceCannotReturnDiscovery(): void
 	{
 		$client = $this->stubClient([]);
@@ -43,9 +75,9 @@ final class ClientTest extends TestCase
 			$client = $this->stubClient([[200, [], json_encode($body)], [200, [], json_encode($body)]]);
 			$this->assertSame($body, $client->stack('bücher.example', deep: true, pretty: true));
 			$this->assertSame($body, $client->stack('example.com'));
-			$this->assertSame('https://api.parseapi.com/stack/b%C3%BCcher.example?deep=true&pretty=true', $this->calls[0]['url']);
+			$this->assertSame('https://api.parseapi.com/stack/b%C3%BCcher.example?pretty=true', $this->calls[0]['url']);
 			$this->assertSame('https://api.parseapi.com/stack/example.com', $this->calls[1]['url']);
-			$this->assertSame('2.2.0', $this->calls[0]['headers']['X-API-Version']);
+			$this->assertSame('2.4.0', $this->calls[0]['headers']['X-API-Version']);
 		}
 	}
 
@@ -149,7 +181,7 @@ final class ClientTest extends TestCase
 		$body = ['name' => '王', 'valid' => true, 'deep' => ['gender' => null, 'salutation' => null], 'future' => true];
 		$client = $this->stubClient([[200, [], json_encode($body)], [200, [], json_encode($body)]]);
 		$this->assertSame($body, $client->name('王', country: 'CN', deep: true));
-		$this->assertSame('https://api.parseapi.com/name/%E7%8E%8B?country=CN&deep=true', $this->calls[0]['url']);
+		$this->assertSame('https://api.parseapi.com/name/%E7%8E%8B?country=CN', $this->calls[0]['url']);
 		$client->name('Andrea');
 		$this->assertSame('https://api.parseapi.com/name/Andrea', $this->calls[1]['url']);
 	}
@@ -160,9 +192,9 @@ final class ClientTest extends TestCase
 			$body = ['name' => 'Robert James Smith', 'deep' => $detail];
 			$client = $this->stubClient([[200, [], json_encode($body)], [200, [], json_encode($body)]]);
 			$this->assertSame($body, $client->name('Robert James Smith', country: 'US', deep: true, nameLocale: 'en-GB'));
-			$this->assertSame('https://api.parseapi.com/name/Robert%20James%20Smith?country=US&deep=true&name_locale=en-GB', $this->calls[0]['url']);
+			$this->assertSame('https://api.parseapi.com/name/Robert%20James%20Smith?country=US&name_locale=en-GB', $this->calls[0]['url']);
 			$client->name('Andrea', 'IT', true);
-			$this->assertSame('https://api.parseapi.com/name/Andrea?country=IT&deep=true', $this->calls[1]['url']);
+			$this->assertSame('https://api.parseapi.com/name/Andrea?country=IT', $this->calls[1]['url']);
 		}
 	}
 
@@ -184,7 +216,7 @@ final class ClientTest extends TestCase
 			if ($method === 'bank') {
 				$this->assertSame([...json_decode($last[0]['body'], true), 'deep' => true], json_decode($last[1]['body'], true));
 			} else {
-				$this->assertSame([...$firstQuery, 'deep' => 'true'], $deepQuery, $method);
+				$this->assertSame([...$firstQuery], $deepQuery, $method);
 			}
 		}
 	}
@@ -202,7 +234,7 @@ final class ClientTest extends TestCase
 			'industrySearch default' => [fn (Client $p) => $p->industrySearch('plumbing'), 'https://api.parseapi.com/industry?q=plumbing'],
 			'ip' => [fn (Client $p) => $p->ip('8.8.8.8'), 'https://api.parseapi.com/ip/8.8.8.8'],
 			'ipSelf' => [fn (Client $p) => $p->ipSelf(), 'https://api.parseapi.com/ip'],
-			'ip deep' => [fn (Client $p) => $p->ip('8.8.8.8', deep: true), 'https://api.parseapi.com/ip/8.8.8.8?deep=true'],
+			'ip deep' => [fn (Client $p) => $p->ip('8.8.8.8', deep: true), 'https://api.parseapi.com/ip/8.8.8.8'],
 			'continent' => [fn (Client $p) => $p->continent('NA'), 'https://api.parseapi.com/continent/NA'],
 			'continentCountries' => [fn (Client $p) => $p->continentCountries('NA'), 'https://api.parseapi.com/continent/NA/countries'],
 			'country' => [fn (Client $p) => $p->country('US'), 'https://api.parseapi.com/country/US'],
@@ -222,45 +254,45 @@ final class ClientTest extends TestCase
 			'postalDistance' => [fn (Client $p) => $p->postalDistance('28202', '10001', 'US'), 'https://api.parseapi.com/postal/28202/distance/10001?country=US'],
 			'address' => [fn (Client $p) => $p->address('1600 Pennsylvania Ave NW, Washington, DC 20500', country: 'US'), 'https://api.parseapi.com/address/1600%20Pennsylvania%20Ave%20NW%2C%20Washington%2C%20DC%2020500?country=US'],
 			'addressSearch' => [fn (Client $p) => $p->addressSearch('123 main', country: 'US', postal: '27401', city: 'Greensboro', state: 'NC', ip: '8.8.8.8'), 'https://api.parseapi.com/address?q=123+main&country=US&postal=27401&city=Greensboro&state=NC&ip=8.8.8.8'],
-			'company' => [fn (Client $p) => $p->company('732829320', country: 'FR', deep: true), 'https://api.parseapi.com/company/732829320?country=FR&deep=true'],
+			'company' => [fn (Client $p) => $p->company('732829320', country: 'FR', deep: true), 'https://api.parseapi.com/company/732829320?country=FR'],
 			'email' => [fn (Client $p) => $p->email('a@b.com'), 'https://api.parseapi.com/email/a%40b.com'],
-			'phone encodes plus' => [fn (Client $p) => $p->phone('+14155552671', deep: true), 'https://api.parseapi.com/phone/%2B14155552671?deep=true'],
+			'phone encodes plus' => [fn (Client $p) => $p->phone('+14155552671', deep: true), 'https://api.parseapi.com/phone/%2B14155552671'],
 			'carrier encodes plus' => [fn (Client $p) => $p->carrier('+14155552671'), 'https://api.parseapi.com/carrier/%2B14155552671'],
 			'caller with country' => [fn (Client $p) => $p->caller('4155552671', country: 'US'), 'https://api.parseapi.com/caller/4155552671?country=US'],
 			'hlr' => [fn (Client $p) => $p->hlr('+447712345678'), 'https://api.parseapi.com/hlr/%2B447712345678'],
 			'domain' => [fn (Client $p) => $p->domain('example.com'), 'https://api.parseapi.com/domain/example.com'],
 			'asn' => [fn (Client $p) => $p->asn('AS13335'), 'https://api.parseapi.com/asn/AS13335'],
 			'mx' => [fn (Client $p) => $p->mx('example.com'), 'https://api.parseapi.com/mx/example.com'],
-			'useragent' => [fn (Client $p) => $p->useragent('TestUA/1.0'), 'https://api.parseapi.com/useragent'],
+			'useragent' => [fn (Client $p) => $p->useragent('TestUA/1.0'), 'https://api.parseapi.com/useragent?ua=TestUA%2F1.0'],
 			'language' => [fn (Client $p) => $p->language('en'), 'https://api.parseapi.com/language/en'],
 			'name encodes spaces' => [fn (Client $p) => $p->name('Smith, John'), 'https://api.parseapi.com/name/Smith%2C%20John'],
-			'time compatible' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'compatible'), 'https://api.parseapi.com/time/America%2FNew_York?at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=compatible'],
-			'time coordinates compatible' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'compatible'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=compatible'],
-			'time earlier' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'earlier'), 'https://api.parseapi.com/time/America%2FNew_York?at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=earlier'],
-			'time coordinates earlier' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'earlier'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=earlier'],
-			'time later' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'later'), 'https://api.parseapi.com/time/America%2FNew_York?at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=later'],
-			'time coordinates later' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'later'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=later'],
-			'time reject' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'reject'), 'https://api.parseapi.com/time/America%2FNew_York?at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=reject'],
-			'time coordinates reject' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'reject'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&at=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=reject'],
+			'time compatible' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'compatible'), 'https://api.parseapi.com/time/America%2FNew_York?datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=compatible'],
+			'time coordinates compatible' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'compatible'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=compatible'],
+			'time earlier' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'earlier'), 'https://api.parseapi.com/time/America%2FNew_York?datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=earlier'],
+			'time coordinates earlier' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'earlier'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=earlier'],
+			'time later' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'later'), 'https://api.parseapi.com/time/America%2FNew_York?datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=later'],
+			'time coordinates later' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'later'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=later'],
+			'time reject' => [fn (Client $p) => $p->time('America/New_York', at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'reject'), 'https://api.parseapi.com/time/America%2FNew_York?datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=reject'],
+			'time coordinates reject' => [fn (Client $p) => $p->timeAt(40.71, -74.01, at: '2026-11-01T01:30:00', to: 'UTC', disambiguation: 'reject'), 'https://api.parseapi.com/time?lat=40.71&lon=-74.01&datetime=2026-11-01T01%3A30%3A00&to=UTC&disambiguation=reject'],
 			'time zones all' => [fn (Client $p) => $p->timeZones(), 'https://api.parseapi.com/time/zones'],
 			'time zones search' => [fn (Client $p) => $p->timeZones('Europe'), 'https://api.parseapi.com/time/zones?q=Europe'],
-			'time targets' => [fn (Client $p) => $p->time('UTC', targets: ['UTC', 'Asia/Tokyo', 'UTC']), 'https://api.parseapi.com/time/UTC?targets=UTC%2CAsia%2FTokyo%2CUTC'],
-			'time coordinate targets' => [fn (Client $p) => $p->timeAt(0, 0, targets: ['UTC', 'Asia/Tokyo', 'UTC']), 'https://api.parseapi.com/time?lat=0&lon=0&targets=UTC%2CAsia%2FTokyo%2CUTC'],
+			'time targets' => [fn (Client $p) => $p->time('UTC', targets: ['UTC', 'Asia/Tokyo', 'UTC']), 'https://api.parseapi.com/time/UTC?to=UTC%2CAsia%2FTokyo%2CUTC'],
+			'time coordinate targets' => [fn (Client $p) => $p->timeAt(0, 0, targets: ['UTC', 'Asia/Tokyo', 'UTC']), 'https://api.parseapi.com/time?lat=0&lon=0&to=UTC%2CAsia%2FTokyo%2CUTC'],
 			'time UTC' => [fn (Client $p) => $p->time(), 'https://api.parseapi.com/time'],
-			'time conversion' => [fn (Client $p) => $p->time('America/New_York', at: '2026-09-05T15:00', to: 'Europe/London'), 'https://api.parseapi.com/time/America%2FNew_York?at=2026-09-05T15%3A00&to=Europe%2FLondon'],
-			'time coordinates' => [fn (Client $p) => $p->timeAt(0, 0, at: '1970-01-01T00:00:00Z', to: 'UTC'), 'https://api.parseapi.com/time?lat=0&lon=0&at=1970-01-01T00%3A00%3A00Z&to=UTC'],
+			'time conversion' => [fn (Client $p) => $p->time('America/New_York', at: '2026-09-05T15:00', to: 'Europe/London'), 'https://api.parseapi.com/time/America%2FNew_York?datetime=2026-09-05T15%3A00&to=Europe%2FLondon'],
+			'time coordinates' => [fn (Client $p) => $p->timeAt(0, 0, at: '1970-01-01T00:00:00Z', to: 'UTC'), 'https://api.parseapi.com/time?lat=0&lon=0&datetime=1970-01-01T00%3A00%3A00Z&to=UTC'],
 			'timezone encodes slash' => [fn (Client $p) => $p->timezone('America/New_York'), 'https://api.parseapi.com/timezone/America%2FNew_York'],
-			'timezone conversion' => [fn (Client $p) => $p->timezone('America/New_York', at: '2026-09-05T15:00', to: 'Europe/London'), 'https://api.parseapi.com/timezone/America%2FNew_York?at=2026-09-05T15%3A00&to=Europe%2FLondon'],
-			'timezone coordinates' => [fn (Client $p) => $p->timezoneAt(0, 0, at: '2026-09-05T12:00Z'), 'https://api.parseapi.com/timezone?lat=0&lon=0&at=2026-09-05T12%3A00Z'],
+			'timezone conversion' => [fn (Client $p) => $p->timezone('America/New_York', at: '2026-09-05T15:00', to: 'Europe/London'), 'https://api.parseapi.com/timezone/America%2FNew_York?datetime=2026-09-05T15%3A00&to=Europe%2FLondon'],
+			'timezone coordinates' => [fn (Client $p) => $p->timezoneAt(0, 0, at: '2026-09-05T12:00Z'), 'https://api.parseapi.com/timezone?lat=0&lon=0&datetime=2026-09-05T12%3A00Z'],
 			'date' => [fn (Client $p) => $p->date('03/04/2026', format: 'mdy', to: '2026-04-01'), 'https://api.parseapi.com/date/03%2F04%2F2026?format=mdy&to=2026-04-01'],
 			'date today' => [fn (Client $p) => $p->dateToday(), 'https://api.parseapi.com/date'],
 			'date today distance' => [fn (Client $p) => $p->dateToday(to: '2026-12-25'), 'https://api.parseapi.com/date?to=2026-12-25'],
 			'holiday' => [fn (Client $p) => $p->holiday('US', 1955), 'https://api.parseapi.com/holiday/US?year=1955'],
 			'holidayDate' => [fn (Client $p) => $p->holidayDate('US', '2026-12-25'), 'https://api.parseapi.com/holiday/US/2026-12-25'],
 			'elevation' => [fn (Client $p) => $p->elevation(35.2, -80.8), 'https://api.parseapi.com/elevation?lat=35.2&lon=-80.8'],
-			'point deep' => [fn (Client $p) => $p->point(36.0726, -79.792, deep: true), 'https://api.parseapi.com/point?lat=36.0726&lon=-79.792&deep=true'],
-			'weather' => [fn (Client $p) => $p->weather(40.7128, -74.006, deep: true), 'https://api.parseapi.com/weather?lat=40.7128&lon=-74.006&deep=true'],
-			'weather history' => [fn (Client $p) => $p->weather(40.7128, -74.006, true, '2026-09-01'), 'https://api.parseapi.com/weather?lat=40.7128&lon=-74.006&deep=true&date=2026-09-01'],
+			'point deep' => [fn (Client $p) => $p->point(36.0726, -79.792, deep: true), 'https://api.parseapi.com/point?lat=36.0726&lon=-79.792'],
+			'weather' => [fn (Client $p) => $p->weather(40.7128, -74.006, deep: true), 'https://api.parseapi.com/weather?lat=40.7128&lon=-74.006'],
+			'weather history' => [fn (Client $p) => $p->weather(40.7128, -74.006, true, '2026-09-01'), 'https://api.parseapi.com/weather?lat=40.7128&lon=-74.006&date=2026-09-01'],
 			'emoji' => [fn (Client $p) => $p->emoji('rocket'), 'https://api.parseapi.com/emoji/rocket'],
 			'emojiSearch' => [fn (Client $p) => $p->emojiSearch('fire', 20), 'https://api.parseapi.com/emoji?q=fire&limit=20'],
 		];
@@ -282,11 +314,11 @@ final class ClientTest extends TestCase
 		$this->assertMatchesRegularExpression('/^parseapi-php\/\d+\.\d+\.\d+$/', $this->calls[0]['headers']['User-Agent']);
 	}
 
-	public function testUseragentHeaderOverride(): void
+	public function testUseragentExplicitInput(): void
 	{
 		$client = $this->stubClient();
 		$client->useragent('Mozilla/5.0 (Test)');
-		$this->assertSame('Mozilla/5.0 (Test)', $this->calls[0]['headers']['User-Agent']);
+		$this->assertSame('parseapi-php/' . Client::VERSION, $this->calls[0]['headers']['User-Agent']);
 	}
 
 	public function testMissingKey(): void

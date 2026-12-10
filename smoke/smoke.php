@@ -90,11 +90,11 @@ expectOk('phone', fn () => $parse->phone('+14155552671'), fn ($r) => $r['phone']
 expectOk('carrier junk free', fn () => $parse->carrier('555-0100'), fn ($r) => $r['valid'] === false ? null : 'expected invalid');
 expectOk('caller junk free', fn () => $parse->caller('555-0100'), fn ($r) => $r['valid'] === false ? null : 'expected invalid');
 expectOk('hlr junk free', fn () => $parse->hlr('555-0100'), fn ($r) => $r['valid'] === false ? null : 'expected invalid');
-expectOk('domain', fn () => $parse->domain('gmail.com'), fn ($r) => $r['available'] === false ? null : 'gmail available?');
+expectOk('domain', fn () => $parse->domain('gmail.com'), fn ($r) => $r['registered'] === true ? null : 'gmail available?');
 expectOk('asn', fn () => $parse->asn('AS13335'), fn ($r) => $r['asn'] === 13335 ? null : 'wrong ASN');
 expectOk('dns', fn () => $parse->dns('example.com', type: 'A'), fn ($r) => count(array_filter($r['records'], fn ($record) => $record['type'] === 'A' && is_int($record['ttl']))) > 0 ? null : 'no A records');
 expectOk('mx', fn () => $parse->mx('gmail.com'), fn ($r) => !empty($r['mx']) ? null : 'no mx');
-expectOk('useragent', fn () => $parse->useragent(UA), fn ($r) => $r['browser'] === 'Chrome' ? null : "browser {$r['browser']}");
+expectOk('useragent', fn () => $parse->useragent(UA), fn ($r) => ($r['client']['name'] ?? null) === 'Chrome' ? null : 'expected Chrome');
 
 
 expectOk('language', fn () => $parse->language('en'), fn ($r) => ($r['language'] === 'en' && $r['name'] === 'English') ? null : 'wrong language');
@@ -104,14 +104,14 @@ expectOk('timezoneAt', fn () => $parse->timezoneAt(35.2271, -80.8431), fn ($r) =
 expectOk('date', fn () => $parse->date('03/04/2026', format: 'mdy'), fn ($r) => $r['valid'] === true ? null : 'not valid');
 expectOk('dateToday', fn () => $parse->dateToday(), fn ($r) => $r['valid'] === true ? null : 'not valid');
 expectOk('holiday', fn () => $parse->holiday('US'), fn ($r) => count($r['holidays']) > 5 ? null : 'too few');
-expectOk('holidayDate', fn () => $parse->holidayDate('US', '2026-12-25'), fn ($r) => ($r['holiday']['name'] ?? null) === 'Christmas Day' ? null : 'not christmas');
-expectOk('holiday null', fn () => $parse->holidayDate('US', '2026-08-12'), fn ($r) => $r['holiday'] === null ? null : 'expected null');
+expectOk('holidayDate', fn () => $parse->holidayDate('US', '2026-12-25'), fn ($r) => in_array('Christmas Day', array_column($r['holidays'], 'name'), true) ? null : 'not christmas');
+expectOk('holiday null', fn () => $parse->holidayDate('US', '2026-08-12'), fn ($r) => $r['holidays'] === [] ? null : 'expected null');
 expectOk('elevation', fn () => $parse->elevation(35.2271, -80.8431), fn ($r) => is_numeric($r['elevation']) ? null : 'no elevation');
 expectOk('point', fn () => $parse->point(36.0726, -79.792), fn ($r) => $r['country'] === 'US' ? null : "country {$r['country']}");
 expectOk('weather', fn () => $parse->weather(40.7128, -74.006), fn ($r) => !empty($r['station']['id']) ? null : 'no station');
 expectOk('emoji', fn () => $parse->emoji('rocket'), fn ($r) => $r['emoji'] === "\u{1F680}" ? null : 'wrong emoji');
 expectOk('emojiSearch', fn () => $parse->emojiSearch('fire', limit: 5), fn ($r) => !empty($r['emojis']) ? null : 'empty');
-expectOk('point deep triad', fn () => $parse->point(36.0726, -79.792, deep: true), fn ($r) => isset($r['deep']) && is_array($r['deep']) ? null : 'deep missing');
+expectOk('point country', fn () => $parse->point(36.0726, -79.792), fn ($r) => ($r['country'] ?? null) === 'US' ? null : 'wrong country');
 
 expectError('honest 404', fn () => $parse->city('notarealcityxyz'), 'not_found');
 expectError('bogus key 401', fn () => (new Client('bogus_key_123', retries: 0))->country('US'), 'invalid_api_key');

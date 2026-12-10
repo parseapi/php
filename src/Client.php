@@ -13,7 +13,7 @@ namespace ParseAPI;
 final class Client
 {
 	public const VERSION = '1.13.2';
-	private const API_VERSION = '2.2.0';
+	private const API_VERSION = '2.4.0';
 
 	private const DEFAULT_BASE_URL = 'https://api.parseapi.com';
 	private const RETRY_STATUS = [429, 500, 502, 503, 504];
@@ -134,32 +134,42 @@ final class Client
 	public function district(string $code, ?string $country = null, ?string $state = null, bool $deep = false, ?string $lang = null): array
 	{ return $this->county($code, $country, $state, $deep, $lang); }
 
-	public function city(string $name, ?string $country = null, ?string $state = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, bool $aliases = false, ?string $ambiguity = null, ?string $format = null, bool $romanized = false): array
+	public function city(string $name, ?string $country = null, ?string $state = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, bool $aliases = false, ?string $ambiguity = null, ?string $format = null, bool $romanized = false, ?string $level = null): array
 	{
-		return $this->get('/city/' . rawurlencode($name), ['romanized' => $romanized, 'format' => $this->cityFormat($format), 'country' => $country, 'state' => $state, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'grain' => $grain, 'hierarchy' => $hierarchy, 'aliases' => $aliases, 'ambiguity' => $ambiguity]);
+		return $this->get('/city/' . rawurlencode($name), ['format' => $this->cityFormat($format), 'country' => $country, 'state' => $state, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'level' => $level ?? $grain, 'aliases' => $aliases, 'ambiguity' => $ambiguity]);
 	}
 
 	public function cityId(string $id, bool $deep = false, ?string $lang = null, bool $hierarchy = false, ?string $format = null, bool $romanized = false): array
 	{
-		return $this->get('/city/id/' . rawurlencode($id), ['romanized' => $romanized, 'format' => $this->cityFormat($format), 'deep' => $deep, 'lang' => $lang, 'hierarchy' => $hierarchy]);
+		return $this->get('/city/id/' . rawurlencode($id), ['format' => $this->cityFormat($format), 'deep' => $deep, 'lang' => $lang]);
 	}
 
-	public function citySearch(string $query, ?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, bool $aliases = false, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, bool $page = false, ?string $cursor = null, ?string $format = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, ?string $match = null, ?int $maxDistance = null, bool $romanized = false): array
+	public function getCity(string $id, bool $deep = false, ?string $lang = null, bool $hierarchy = false, ?string $format = null, bool $romanized = false): array
+	{
+		return $this->cityId($id, $deep, $lang, $hierarchy, $format, $romanized);
+	}
+
+	public function citySearch(string $query, ?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, bool $aliases = false, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, bool $page = false, ?string $cursor = null, ?string $format = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, ?string $match = null, ?int $maxDistance = null, bool $romanized = false, ?string $level = null): array
 	{
 		$spelling = $match !== null || $maxDistance !== null;
-		$response = $this->get($spelling ? '/city/search' : '/city', ['romanized' => $romanized, 'format' => $this->cityFormat($format), 'countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation, 'q' => $query, 'match' => $match, 'max_distance' => $maxDistance, 'country' => $country, 'state' => $state, 'limit' => $limit, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'grain' => $grain, 'hierarchy' => $hierarchy, 'aliases' => $aliases, 'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'page' => $page, 'cursor' => $cursor]);
-		if ($spelling && $format === null) return ['q'=>$query, 'cities'=>$response['data'], 'next_cursor'=>$response['next_cursor'] ?? null] + ($country !== null ? ['country'=>$country] : []) + ($state !== null ? ['state'=>$state] : []);
+		$response = $this->get($spelling ? '/city/search' : '/city', ['format' => $this->cityFormat($format), 'countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation, 'q' => $query, 'match' => $match, 'max_distance' => $maxDistance, 'country' => $country, 'state' => $state, 'limit' => $limit, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'level' => $level ?? $grain, 'aliases' => $aliases, 'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'cursor' => $cursor]);
+		if ($spelling && $format === null && array_key_exists('data', $response)) return ['q'=>$query, 'cities'=>$response['data'], 'next_cursor'=>$response['next_cursor'] ?? null] + ($country !== null ? ['country'=>$country] : []) + ($state !== null ? ['state'=>$state] : []);
 		return $response;
 	}
 
-	public function cityNearest(float $lat, float $lon, bool $deep = false, ?string $lang = null, ?string $country = null, ?string $state = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, ?string $format = null, bool $romanized = false): array
+	public function cityNearest(float $lat, float $lon, bool $deep = false, ?string $lang = null, ?string $country = null, ?string $state = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, ?string $format = null, bool $romanized = false, ?string $level = null): array
 	{
-		return $this->get('/city', ['romanized' => $romanized, 'format' => $this->cityFormat($format), 'lat' => $lat, 'lon' => $lon, 'deep' => $deep, 'lang' => $lang, 'country' => $country, 'state' => $state, 'type' => $type, 'grain' => $grain, 'hierarchy' => $hierarchy]);
+		return $this->get('/city', ['format' => $this->cityFormat($format), 'lat' => $lat, 'lon' => $lon, 'deep' => $deep, 'lang' => $lang, 'country' => $country, 'state' => $state, 'type' => $type, 'level' => $level ?? $grain]);
 	}
 
-	public function cityNearby(string $name, ?float $radius = null, ?string $unit = null, ?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, bool $aliases = false, ?string $ambiguity = null, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, bool $page = false, ?string $cursor = null, ?string $format = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, bool $romanized = false): array
+	public function cityNearbyId(string $id, ?float $radius = null, ?string $unit = null, ?int $limit = null, ?string $cursor = null, bool $page = false, ?string $lang = null): array
 	{
-		return $this->get('/city/' . rawurlencode($name) . '/nearby', ['romanized' => $romanized, 'format' => $this->cityFormat($format), 'countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation,
+		return $this->get('/city/id/' . rawurlencode($id) . '/nearby', compact('radius', 'unit', 'limit', 'cursor', 'lang'));
+	}
+
+	public function cityNearby(string $name, ?float $radius = null, ?string $unit = null, ?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, bool $aliases = false, ?string $ambiguity = null, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, bool $page = false, ?string $cursor = null, ?string $format = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, bool $romanized = false, ?string $level = null): array
+	{
+		return $this->get('/city/' . rawurlencode($name) . '/nearby', ['format' => $this->cityFormat($format), 'countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation,
 			'radius' => $radius,
 			'unit' => $unit,
 			'country' => $country,
@@ -168,11 +178,11 @@ final class Client
 			'deep' => $deep,
 			'lang' => $lang,
 			'type' => $type,
-			'grain' => $grain,
-			'hierarchy' => $hierarchy,
+			'level' => $level ?? $grain,
+
 			'aliases' => $aliases,
 			'ambiguity' => $ambiguity,
-			'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'page' => $page, 'cursor' => $cursor,
+			'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'cursor' => $cursor,
 		]);
 	}
 
@@ -181,28 +191,28 @@ final class Client
 	 * location lookup.
 	 */
 	public function cityAncestors(string $id, bool $hierarchy = false, bool $deep = false, ?string $lang = null, bool $romanized = false): array
-	{ return $this->get('/city/id/' . rawurlencode($id) . '/ancestors', ['romanized' => $romanized, 'hierarchy' => $hierarchy, 'deep' => $deep, 'lang' => $lang]); }
+	{ return $this->get('/city/id/' . rawurlencode($id) . '/ancestors', ['deep' => $deep, 'lang' => $lang]); }
 
 
 	public function cityChildren(string $id, ?int $limit = null, ?string $cursor = null, bool $hierarchy = false, bool $deep = false, ?string $lang = null, bool $romanized = false): array
-	{ return $this->get('/city/id/' . rawurlencode($id) . '/children', ['limit' => $limit, 'cursor' => $cursor, 'romanized' => $romanized, 'hierarchy' => $hierarchy, 'deep' => $deep, 'lang' => $lang]); }
+	{ return $this->get('/city/id/' . rawurlencode($id) . '/children', ['limit' => $limit, 'cursor' => $cursor, 'deep' => $deep, 'lang' => $lang]); }
 
 
 	public function cityDistance(string $from, string $to): array
 	{ return $this->get('/city/id/' . rawurlencode($from) . '/distance/' . rawurlencode($to)); }
 
-	public function cityList(?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, ?string $cursor = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, bool $romanized = false): array
+	public function cityList(?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, ?string $cursor = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, bool $romanized = false, ?string $level = null): array
 	{
-		return $this->get('/city', ['romanized' => $romanized, 'countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation, 'browse' => true, 'country' => $country, 'state' => $state, 'limit' => $limit, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'grain' => $grain, 'hierarchy' => $hierarchy, 'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'cursor' => $cursor]);
+		return $this->get('/city', ['countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation, 'country' => $country, 'state' => $state, 'limit' => $limit, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'level' => $level ?? $grain, 'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'cursor' => $cursor]);
 	}
 
-	public function cityNearbyCoords(float $lat, float $lon, ?float $radius = null, ?string $unit = null, ?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, ?string $cursor = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, bool $romanized = false): array
+	public function cityNearbyCoords(float $lat, float $lon, ?float $radius = null, ?string $unit = null, ?string $country = null, ?string $state = null, ?int $limit = null, bool $deep = false, ?string $lang = null, ?string $type = null, ?string $grain = null, bool $hierarchy = false, ?int $minPopulation = null, ?int $maxPopulation = null, ?string $bbox = null, ?string $sort = null, ?string $cursor = null, array|string|null $countries = null, array|string|null $excludeCountries = null, array|string|null $timezones = null, ?float $minElevation = null, ?float $maxElevation = null, bool $romanized = false, ?string $level = null): array
 	{
-		return $this->get('/city', ['romanized' => $romanized, 'countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation, 'lat' => $lat, 'lon' => $lon, 'nearby' => true, 'radius' => $radius, 'unit' => $unit, 'country' => $country, 'state' => $state, 'limit' => $limit, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'grain' => $grain, 'hierarchy' => $hierarchy, 'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'cursor' => $cursor]);
+		return $this->get('/city', ['countries' => $this->cityCsv($countries), 'exclude_countries' => $this->cityCsv($excludeCountries), 'timezones' => $this->cityCsv($timezones), 'min_elevation' => $minElevation, 'max_elevation' => $maxElevation, 'lat' => $lat, 'lon' => $lon, 'nearby' => true, 'radius' => $radius, 'unit' => $unit, 'country' => $country, 'state' => $state, 'limit' => $limit, 'deep' => $deep, 'lang' => $lang, 'type' => $type, 'level' => $level ?? $grain, 'min_population' => $minPopulation, 'max_population' => $maxPopulation, 'bbox' => $bbox, 'sort' => $sort, 'cursor' => $cursor]);
 	}
 
 	public function citySiblings(string $id, ?int $limit = null, ?string $cursor = null, bool $hierarchy = false, bool $deep = false, ?string $lang = null, bool $romanized = false): array
-	{ return $this->get('/city/id/' . rawurlencode($id) . '/siblings', ['limit' => $limit, 'cursor' => $cursor, 'romanized' => $romanized, 'hierarchy' => $hierarchy, 'deep' => $deep, 'lang' => $lang]); }
+	{ return $this->get('/city/id/' . rawurlencode($id) . '/siblings', ['limit' => $limit, 'cursor' => $cursor, 'deep' => $deep, 'lang' => $lang]); }
 
 	public function postal(string $code, ?string $country = null, bool $deep = false, ?string $lang = null): array
 	{
@@ -235,6 +245,7 @@ final class Client
 		return $this->get('/address', ['q' => $query, 'country' => $country, 'postal' => $postal, 'city' => $city, 'state' => $state, 'ip' => $ip]);
 	}
 
+	/** @deprecated Use companySearch() and getCompany(). */
 	public function company(string $number, ?string $country = null, bool $deep = false, ?string $lang = null): array
 	{
 		return $this->get('/company/' . rawurlencode($number), ['country' => $country, 'deep' => $deep, 'lang' => $lang]);
@@ -244,6 +255,11 @@ final class Client
 	public function companyId(string $id, bool $deep = false): array
 	{
 		return $this->get('/company/id/' . rawurlencode($id), ['deep' => $deep]);
+	}
+
+	public function getCompany(string $id, bool $deep = false): array
+	{
+		return $this->companyId($id, $deep);
 	}
 
 	/**
@@ -329,7 +345,7 @@ final class Client
 
 	/**
 	 * Look up phone status at the last check. Live means assigned and connected means reachable at
-	 * that check. Cached results may be returned. Null means unconfirmed. Deep adds network
+	 * that check. Cached results may be returned. Null means unconfirmed. This check includes network
 	 * diagnostics within the same metered lookup. No automatic retries by default.
 	 */
 	public function hlr(string $number, ?string $country = null, bool $deep = false): array
@@ -346,7 +362,7 @@ final class Client
 		return $this->get('/stack/' . rawurlencode($domain), ['deep' => $deep, 'pretty' => $pretty]);
 	}
 
-	/** Check whether a domain is registered. Deep adds registration dates, registrar, status and DNSSEC on paid plans. */
+	/** Check whether a domain is registered. Available registration details include dates, registrar, status and DNSSEC on paid plans. */
 	public function domain(string $domain, bool $deep = false): array
 	{
 		return $this->get('/domain/' . rawurlencode($domain), ['deep' => $deep]);
@@ -373,7 +389,7 @@ final class Client
 
 	public function useragent(string $ua, bool $deep = false): array
 	{
-		return $this->get('/useragent', ['deep' => $deep], ['User-Agent' => $ua]);
+		return $this->get('/useragent', ['ua' => $ua]);
 	}
 
 
@@ -426,23 +442,23 @@ final class Client
 		return $this->get('/name/' . rawurlencode($name), ['country' => $country, 'deep' => $deep, 'name_locale' => $nameLocale]);
 	}
 
-	/** Current local time, UTC by default. With to or targets, offsetless at is source wall time. */
-	public function time(?string $timezone = null, ?string $at = null, ?string $to = null, bool $deep = false, ?string $lang = null, ?string $disambiguation = null, ?array $targets = null, ?string $ip = null, ?string $city = null, ?string $country = null, ?string $state = null, ?string $iata = null, ?string $icao = null, ?string $unlocode = null, ?string $address = null): array
+	/** Current local time, UTC by default. With to, offsetless datetime is source wall time. */
+	public function time(?string $timezone = null, ?string $at = null, array|string|null $to = null, bool $deep = false, ?string $lang = null, ?string $disambiguation = null, ?array $targets = null, ?string $ip = null, ?string $city = null, ?string $country = null, ?string $state = null, ?string $iata = null, ?string $icao = null, ?string $unlocode = null, ?string $address = null, ?string $datetime = null): array
 	{
 		if ($timezone !== null && in_array(strtolower(trim($timezone)), ['zones', 'help'], true)) throw new \InvalidArgumentException('Time source must be an IANA timezone ID. Use timezone discovery to list IDs.');
 		$source = self::timeSource($timezone, ['ip' => $ip, 'city' => $city, 'country' => $country, 'state' => $state, 'iata' => $iata, 'icao' => $icao, 'unlocode' => $unlocode, 'address' => $address]);
-		return $this->get($timezone === null ? '/time' : '/time/' . rawurlencode($timezone), $source + ['at' => $at, 'to' => $to, 'deep' => $deep, 'lang' => $lang, 'disambiguation' => $disambiguation, 'targets' => self::timeTargets($targets, $to)]);
+		return $this->get($timezone === null ? '/time' : '/time/' . rawurlencode($timezone), $source + ['datetime' => $datetime ?? $at, 'to' => self::timeTargets($targets, $to) ?? $to, 'deep' => $deep, 'lang' => $lang, 'disambiguation' => $disambiguation]);
 	}
 
-	public function timeAt(float $lat, float $lon, ?string $at = null, ?string $to = null, bool $deep = false, ?string $lang = null, ?string $disambiguation = null, ?array $targets = null): array
+	public function timeAt(float $lat, float $lon, ?string $at = null, array|string|null $to = null, bool $deep = false, ?string $lang = null, ?string $disambiguation = null, ?array $targets = null, ?string $datetime = null): array
 	{
-		return $this->get('/time', ['lat' => $lat, 'lon' => $lon, 'at' => $at, 'to' => $to, 'deep' => $deep, 'lang' => $lang, 'disambiguation' => $disambiguation, 'targets' => self::timeTargets($targets, $to)]);
+		return $this->get('/time', ['lat' => $lat, 'lon' => $lon, 'datetime' => $datetime ?? $at, 'to' => self::timeTargets($targets, $to) ?? $to, 'deep' => $deep, 'lang' => $lang, 'disambiguation' => $disambiguation]);
 	}
 
 	/** Search serving timezone IDs. Omit query to list all. */
-	public function timeZones(?string $query = null, ?string $country = null, ?string $area = null, ?string $offset = null, ?string $abbreviation = null, ?bool $dst = null, ?bool $observesDst = null, ?string $at = null, bool $details = false, ?string $sort = null): array
+	public function timeZones(?string $query = null, ?string $country = null, ?string $area = null, ?string $offset = null, ?string $abbreviation = null, ?bool $dst = null, ?bool $observesDst = null, ?string $at = null, bool $details = false, ?string $sort = null, ?string $datetime = null): array
 	{
-		return $this->get('/time/zones', ['q' => $query, 'country' => $country, 'area' => $area, 'offset' => $offset, 'abbreviation' => $abbreviation, 'dst' => $dst === null ? null : ($dst ? 'true' : 'false'), 'observes_dst' => $observesDst === null ? null : ($observesDst ? 'true' : 'false'), 'at' => $at, 'details' => $details, 'sort' => $sort]);
+		return $this->get('/time/zones', ['q' => $query, 'country' => $country, 'area' => $area, 'offset' => $offset, 'abbreviation' => $abbreviation, 'dst' => $dst === null ? null : ($dst ? 'true' : 'false'), 'observes_dst' => $observesDst === null ? null : ($observesDst ? 'true' : 'false'), 'datetime' => $datetime ?? $at, 'details' => $details, 'sort' => $sort]);
 	}
 
 	private function cityFormat(?string $format): ?string
@@ -464,8 +480,9 @@ final class Client
 		return $values;
 	}
 
-	private static function timeTargets(?array $targets, ?string $to): ?string
+	private static function timeTargets(?array $targets, array|string|null $to): ?string
 	{
+		if ($targets === null && is_array($to)) { $targets = $to; $to = null; }
 		if ($targets === null) return null;
 		if ($to !== null || count($targets) < 1 || count($targets) > 10) {
 			throw new \InvalidArgumentException('Time targets requires 1 to 10 timezone IDs and cannot be combined with to.');
@@ -478,14 +495,14 @@ final class Client
 		return implode(',', $targets);
 	}
 
-	public function timezone(string $id, ?string $at = null, ?string $to = null, bool $deep = false, ?string $lang = null): array
+	public function timezone(string $id, ?string $at = null, ?string $to = null, bool $deep = false, ?string $lang = null, ?string $datetime = null): array
 	{
-		return $this->get('/timezone/' . rawurlencode($id), ['at' => $at, 'to' => $to, 'deep' => $deep, 'lang' => $lang]);
+		return $this->get('/timezone/' . rawurlencode($id), ['datetime' => $datetime ?? $at, 'to' => $to, 'deep' => $deep, 'lang' => $lang]);
 	}
 
-	public function timezoneAt(float $lat, float $lon, ?string $at = null, bool $deep = false, ?string $lang = null): array
+	public function timezoneAt(float $lat, float $lon, ?string $at = null, bool $deep = false, ?string $lang = null, ?string $datetime = null): array
 	{
-		return $this->get('/timezone', ['lat' => $lat, 'lon' => $lon, 'at' => $at, 'deep' => $deep, 'lang' => $lang]);
+		return $this->get('/timezone', ['lat' => $lat, 'lon' => $lon, 'datetime' => $datetime ?? $at, 'deep' => $deep, 'lang' => $lang]);
 	}
 
 	public function date(string $date, ?string $format = null, ?string $to = null, bool $deep = false, ?string $lang = null): array
@@ -514,7 +531,7 @@ final class Client
 	}
 
 	/**
-	 * Resolve the country, state, county and timezone at coordinates. Deep adds terrain and compact
+	 * Resolve the country, state, county and timezone at coordinates. Eligible plans include terrain and compact
 	 * nearest-city context on every plan. The timezone ID stays in core. The nearest city is null when
 	 * none is within 200 km.
 	 */
@@ -524,9 +541,9 @@ final class Client
 	}
 
 	/**
-	 * Get current conditions in metric and imperial units. Paid deep adds specialist current
-	 * measurements, forecasts and related detail. With deep, date selects a past UTC day (YYYY-MM-DD)
-	 * in history alongside current conditions. Date alone does not request history.
+	 * Get current conditions in metric and imperial units. Eligible plans include specialist current
+	 * measurements, forecasts and related detail. A date selects a past UTC day (YYYY-MM-DD)
+	 * in history alongside current conditions.
 	 */
 	public function weather(float $lat, float $lon, bool $deep = false, ?string $date = null): array
 	{
@@ -548,7 +565,7 @@ final class Client
 		return $this->get('/emoji', ['limit' => $limit, 'deep' => $deep, 'lang' => $lang, 'category' => $category, 'subcategory' => $subcategory, 'version' => $version, 'max_version' => $maxVersion, 'include_skin_tones' => $includeSkinTones === null ? null : ($includeSkinTones ? 'true' : 'false'), 'offset' => $offset]);
 	}
 
-	public function emojiConvert(string $text, string $direction, string $shortcodeSource): array
+	public function emojiConvert(string $text, string $direction, string $shortcodeSource = 'cldr'): array
 	{
 		return $this->get('/emoji/convert', ['text' => $text, 'direction' => $direction, 'shortcode_source' => $shortcodeSource]);
 	}
@@ -584,7 +601,7 @@ final class Client
 		$retries = $this->retriesFor($path, $query);
 		$clean = [];
 		foreach ($query as $name => $value) {
-			if ($value === null || $value === false) {
+			if (in_array($name, ['deep', 'details', 'page'], true) || $value === null || $value === false) {
 				continue;
 			}
 			$clean[$name] = $value === true ? 'true' : (string) $value;
@@ -594,8 +611,8 @@ final class Client
 			$url .= '?' . http_build_query($clean);
 		}
 
-		if ($json === null && in_array($path, ['/email/verify', '/emoji/parse', '/emoji/convert'], true)) {
-			$field = $path === '/email/verify' ? 'email' : 'text';
+		if ($json === null && in_array($path, ['/email/verify', '/emoji/parse', '/emoji/convert', '/useragent'], true)) {
+			$field = match ($path) { '/email/verify' => 'email', '/useragent' => 'ua', default => 'text' };
 			$value = $query[$field] ?? null;
 			if (!is_string($value) || preg_match('//u', $value) !== 1 || strlen($url) > 8000) {
 				$json = [$field => $value]; unset($clean[$field]);
@@ -605,8 +622,8 @@ final class Client
 
 		$requestHeaders = array_merge(
 			['X-API-Key' => $this->apiKey, 'User-Agent' => 'parseapi-php/' . self::VERSION],
-			$headers,
 			['X-API-Version' => self::API_VERSION],
+			$headers,
 		);
 
 		$requestBody = $json === null ? null : json_encode($json, JSON_THROW_ON_ERROR);
@@ -734,17 +751,44 @@ final class Client
 			requestId: is_string($parsed['request_id'] ?? null) ? $parsed['request_id'] : null,
 			retryAfter: $retryAfter,
 		);
-		if ($status === 409 && $error->errorCode === 'ambiguous_city' && is_array($parsed['candidates'] ?? null) && array_is_list($parsed['candidates'])) {
+		$rows = $parsed['matches'] ?? $parsed['candidates'] ?? null;
+		if ($status === 409 && $error->errorCode === 'ambiguous_city' && is_array($rows) && array_is_list($rows)) {
 			$candidates = [];
-			foreach (array_slice($parsed['candidates'], 0, 2) as $row) {
-				if (!is_array($row) || !is_string($row['id'] ?? null) || !preg_match('/^city_[a-z0-9]{12}$/D', $row['id']) || ($row['object'] ?? null) !== 'city') { continue; }
+			foreach (array_slice($rows, 0, 2) as $row) {
+				if (!is_array($row) || !is_string($row['id'] ?? null) || !preg_match('/^city_[a-z0-9]{12}$/D', $row['id']) || (array_key_exists('object', $row) && $row['object'] !== 'city')) { continue; }
 				$candidate = ['id' => $row['id'], 'object' => 'city'];
 				foreach (['name', 'name_local', 'country', 'country_name', 'state', 'state_name', 'type'] as $field) {
 					if (array_key_exists($field, $row) && ($row[$field] === null || (is_string($row[$field]) && preg_match_all('/./us', $row[$field]) <= 255))) { $candidate[$field] = $row[$field]; }
 				}
 				$candidates[] = $candidate;
 			}
-			$error->candidates = $candidates;
+			if (isset($parsed['matches'])) {
+				$error->matches = array_map(static fn ($row) => array_diff_key($row, ['object' => true]), $candidates);
+			} else {
+				$error->candidates = $candidates;
+			}
+		} elseif ($status === 409 && $error->errorCode === 'ambiguous_postal' && is_array($parsed['countries'] ?? null) && array_is_list($parsed['countries'])) {
+			$error->countries = array_values(array_filter($parsed['countries'], static fn ($c) => is_string($c) && preg_match('/^[A-Z]{2}$/D', $c)));
+		} elseif ($status === 409 && is_array($parsed['matches'] ?? null) && array_is_list($parsed['matches'])) {
+			$fields = match ($error->errorCode) {
+				'ambiguous_company' => ['id', 'name'],
+				'ambiguous_state' => ['country', 'state', 'name', 'type'],
+				'ambiguous_county' => ['country', 'state', 'county', 'name'],
+				'ambiguous_emoji' => ['emoji', 'name'],
+				default => null,
+			};
+			if ($fields !== null) {
+				$error->matches = [];
+				$rows = $error->errorCode === 'ambiguous_company' ? array_slice($rows, 0, 2) : $rows;
+				foreach ($rows as $row) {
+					if (!is_array($row)) continue;
+					foreach ($fields as $field) {
+						$nullable = ($error->errorCode === 'ambiguous_state' && $field === 'type') || ($error->errorCode === 'ambiguous_county' && $field === 'state');
+						if (!array_key_exists($field, $row) || !(is_string($row[$field]) || ($nullable && $row[$field] === null))) continue 2;
+					}
+					$error->matches[] = array_intersect_key($row, array_flip($fields));
+				}
+			}
 		}
 		return $error;
 	}

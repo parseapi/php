@@ -15,7 +15,7 @@ final class IsoContractTest extends TestCase {
    $this->assertSame($sample['body'],$result);$this->assertCount(1,$calls);
    $this->assertSame('/'.$sample['operation'].'/'.$sample['code'],parse_url($calls[0],PHP_URL_PATH));
    parse_str(parse_url($calls[0],PHP_URL_QUERY)??'', $query);
-   $this->assertSame($sample['deep']?'true':null,$query['deep']??null);
+   $this->assertArrayNotHasKey('deep', $query);
   }
  }
 }

@@ -210,6 +210,11 @@
                         "name": "romanized",
                         "type": "bool",
                         "default": false
+                    },
+                    {
+                        "name": "level",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -425,6 +430,11 @@
                         "name": "romanized",
                         "type": "bool",
                         "default": false
+                    },
+                    {
+                        "name": "level",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -559,6 +569,11 @@
                         "name": "romanized",
                         "type": "bool",
                         "default": false
+                    },
+                    {
+                        "name": "level",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -677,6 +692,50 @@
                         "name": "romanized",
                         "type": "bool",
                         "default": false
+                    },
+                    {
+                        "name": "level",
+                        "type": "?string",
+                        "default": null
+                    }
+                ],
+                "return": "array"
+            },
+            "cityNearbyId": {
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string"
+                    },
+                    {
+                        "name": "radius",
+                        "type": "?float",
+                        "default": null
+                    },
+                    {
+                        "name": "unit",
+                        "type": "?string",
+                        "default": null
+                    },
+                    {
+                        "name": "limit",
+                        "type": "?int",
+                        "default": null
+                    },
+                    {
+                        "name": "cursor",
+                        "type": "?string",
+                        "default": null
+                    },
+                    {
+                        "name": "page",
+                        "type": "bool",
+                        "default": false
+                    },
+                    {
+                        "name": "lang",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -735,6 +794,11 @@
                         "name": "romanized",
                         "type": "bool",
                         "default": false
+                    },
+                    {
+                        "name": "level",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -864,6 +928,11 @@
                         "name": "romanized",
                         "type": "bool",
                         "default": false
+                    },
+                    {
+                        "name": "level",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -1413,7 +1482,8 @@
                     },
                     {
                         "name": "shortcodeSource",
-                        "type": "string"
+                        "type": "string",
+                        "default": "cldr"
                     }
                 ],
                 "return": "array"
@@ -1487,6 +1557,54 @@
                         "name": "offset",
                         "type": "?int",
                         "default": null
+                    }
+                ],
+                "return": "array"
+            },
+            "getCity": {
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string"
+                    },
+                    {
+                        "name": "deep",
+                        "type": "bool",
+                        "default": false
+                    },
+                    {
+                        "name": "lang",
+                        "type": "?string",
+                        "default": null
+                    },
+                    {
+                        "name": "hierarchy",
+                        "type": "bool",
+                        "default": false
+                    },
+                    {
+                        "name": "format",
+                        "type": "?string",
+                        "default": null
+                    },
+                    {
+                        "name": "romanized",
+                        "type": "bool",
+                        "default": false
+                    }
+                ],
+                "return": "array"
+            },
+            "getCompany": {
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string"
+                    },
+                    {
+                        "name": "deep",
+                        "type": "bool",
+                        "default": false
                     }
                 ],
                 "return": "array"
@@ -1922,7 +2040,7 @@
                     },
                     {
                         "name": "to",
-                        "type": "?string",
+                        "type": "array|string|null",
                         "default": null
                     },
                     {
@@ -1984,6 +2102,11 @@
                         "name": "address",
                         "type": "?string",
                         "default": null
+                    },
+                    {
+                        "name": "datetime",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -2005,7 +2128,7 @@
                     },
                     {
                         "name": "to",
-                        "type": "?string",
+                        "type": "array|string|null",
                         "default": null
                     },
                     {
@@ -2026,6 +2149,11 @@
                     {
                         "name": "targets",
                         "type": "?array",
+                        "default": null
+                    },
+                    {
+                        "name": "datetime",
+                        "type": "?string",
                         "default": null
                     }
                 ],
@@ -2082,6 +2210,11 @@
                         "name": "sort",
                         "type": "?string",
                         "default": null
+                    },
+                    {
+                        "name": "datetime",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -2111,6 +2244,11 @@
                         "name": "lang",
                         "type": "?string",
                         "default": null
+                    },
+                    {
+                        "name": "datetime",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -2137,6 +2275,11 @@
                     },
                     {
                         "name": "lang",
+                        "type": "?string",
+                        "default": null
+                    },
+                    {
+                        "name": "datetime",
                         "type": "?string",
                         "default": null
                     }
@@ -2224,6 +2367,10 @@
                 "type": "array",
                 "readonly": false
             },
+            "countries": {
+                "type": "?array",
+                "readonly": false
+            },
             "docs": {
                 "type": "?string",
                 "readonly": true
@@ -2231,6 +2378,10 @@
             "errorCode": {
                 "type": "string",
                 "readonly": true
+            },
+            "matches": {
+                "type": "?array",
+                "readonly": false
             },
             "requestId": {
                 "type": "?string",

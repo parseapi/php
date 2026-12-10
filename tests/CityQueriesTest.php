@@ -23,10 +23,10 @@ final class CityQueriesTest extends TestCase
             parse_str(parse_url($url, PHP_URL_QUERY) ?? '', $query);
             $this->assertSame('/city' . ($index === 3 ? '/Sakai/nearby' : ''), parse_url($url, PHP_URL_PATH));
             foreach (['min_population' => '0', 'max_population' => '5000000', 'timezones' => 'Asia/Tokyo', 'bbox' => '170,-20,-170,20', 'sort' => '-population', 'cursor' => 'opaque+/=cursor?&'] as $name => $value) { $this->assertSame($value, $query[$name]); }
-            if ($index < 2) { $this->assertArrayNotHasKey('page', $query); } else { $this->assertSame('true', $query['page']); }
+            $this->assertArrayNotHasKey('page', $query);
         }
-        parse_str(parse_url($calls[0], PHP_URL_QUERY), $browse); $this->assertSame('true', $browse['browse']);
-        parse_str(parse_url($calls[1], PHP_URL_QUERY), $coords); $this->assertSame('true', $coords['nearby']); $this->assertSame('0', $coords['lat']); $this->assertSame('0', $coords['lon']);
+        parse_str(parse_url($calls[0], PHP_URL_QUERY) ?? '', $browse); $this->assertArrayNotHasKey('browse', $browse);
+        parse_str(parse_url($calls[1], PHP_URL_QUERY) ?? '', $coords); $this->assertSame('true', $coords['nearby']); $this->assertSame('0', $coords['lat']); $this->assertSame('0', $coords['lon']);
     }
 
     public function testNewMethodDefaultsAndCursorOnlyOmitOtherOptions(): void
@@ -34,7 +34,7 @@ final class CityQueriesTest extends TestCase
         $calls = [];
         $client = new Client('fixture', retries: 0, transport: function ($url) use (&$calls) { $calls[] = $url; return [200, [], '{}']; });
         $client->cityList(); $client->cityNearbyCoords(0, 0); $client->citySearch('Sak', cursor: 'opaque');
-        foreach (['browse=true', 'lat=0&lon=0&nearby=true', 'q=Sak&cursor=opaque'] as $index => $expected) { parse_str($expected, $want); parse_str(parse_url($calls[$index], PHP_URL_QUERY), $got); $this->assertEquals($want, $got); }
+        foreach (['', 'lat=0&lon=0&nearby=true', 'q=Sak&cursor=opaque'] as $index => $expected) { parse_str($expected, $want); parse_str(parse_url($calls[$index], PHP_URL_QUERY) ?? '', $got); $this->assertEquals($want, $got); }
     }
 
     public function testPaginationPassesThroughAndInvalidCursorUsesExistingError(): void

@@ -32,18 +32,18 @@ final class CompanyDirectoryTest extends TestCase
 	public function testSelectorsEncodingFiltersAndCoverage(): void
 	{
 		$cases = [
-			[fn ($p) => $p->companyId('co_/é?+', deep: true), '/company/id/co_%2F%C3%A9%3F%2B', ['deep' => 'true']],
+			[fn ($p) => $p->getCompany('co_/é?+', deep: true), '/company/id/co_%2F%C3%A9%3F%2B', []],
 			[fn ($p) => $p->companyId('co_caczn6wf36hj'), '/company/id/co_caczn6wf36hj', []],
-			[fn ($p) => $p->companySearch(query: 'Café & Co', country: 'us', limit: 2, cursor: 'a+/=?&', deep: true), '/company', ['q' => 'Café & Co', 'country' => 'us', 'limit' => '2', 'cursor' => 'a+/=?&', 'deep' => 'true']],
+			[fn ($p) => $p->companySearch(query: 'Café & Co', country: 'us', limit: 2, cursor: 'a+/=?&', deep: true), '/company', ['q' => 'Café & Co', 'country' => 'us', 'limit' => '2', 'cursor' => 'a+/=?&']],
 			[fn ($p) => $p->companySearch(domain: 'WWW.Example.COM.'), '/company', ['domain' => 'WWW.Example.COM.']],
 			[fn ($p) => $p->companySearch(ticker: 'BRK/B', exchange: 'X/Y'), '/company', ['ticker' => 'BRK/B', 'exchange' => 'X/Y']],
 			[fn ($p) => $p->companySearch(identifier: '0000/123', authority: 'US/SEC', country: 'US'), '/company', ['identifier' => '0000/123', 'country' => 'US', 'authority' => 'US/SEC']],
 			[fn ($p) => $p->companySearch(query: '', limit: 0, cursor: ''), '/company', ['q' => '', 'limit' => '0', 'cursor' => '']],
 			[fn ($p) => $p->companySearch(country: 'US'), '/company', ['country' => 'US']],
 			[fn ($p) => $p->companySearch(industry: '0700', industryType: 'sic'), '/company', ['industry' => '0700', 'industry_type' => 'sic']],
-			[fn ($p) => $p->companySearch(country: 'US', industry: '0700', industryType: 'sic', cursor: 'opaque+/=', limit: 2, deep: true), '/company', ['country' => 'US', 'limit' => '2', 'cursor' => 'opaque+/=', 'deep' => 'true', 'industry' => '0700', 'industry_type' => 'sic']],
+			[fn ($p) => $p->companySearch(country: 'US', industry: '0700', industryType: 'sic', cursor: 'opaque+/=', limit: 2, deep: true), '/company', ['country' => 'US', 'limit' => '2', 'cursor' => 'opaque+/=', 'industry' => '0700', 'industry_type' => 'sic']],
 			[fn ($p) => $p->companySearch(query: 'Example', industry: '0700', industryType: 'sic', deep: false), '/company', ['q' => 'Example', 'industry' => '0700', 'industry_type' => 'sic']],
-			[fn ($p) => $p->companySearch('Example', null, null, null, 'US', null, null, 2, 'old+/=', true), '/company', ['q' => 'Example', 'country' => 'US', 'limit' => '2', 'cursor' => 'old+/=', 'deep' => 'true']],
+			[fn ($p) => $p->companySearch('Example', null, null, null, 'US', null, null, 2, 'old+/=', true), '/company', ['q' => 'Example', 'country' => 'US', 'limit' => '2', 'cursor' => 'old+/=']],
 		];
 		foreach ($cases as [$call, $path, $params]) {
 			$body = ['companies' => [], 'next' => null, 'future' => null];
@@ -52,7 +52,7 @@ final class CompanyDirectoryTest extends TestCase
 			$this->assertCount(1, $this->calls);
 			$this->assertSame($path, parse_url($this->calls[0]['url'], PHP_URL_PATH));
 			$this->assertSame($params, $this->params(0));
-			$this->assertSame('2.2.0', $this->calls[0]['headers']['X-API-Version']);
+			$this->assertSame('2.4.0', $this->calls[0]['headers']['X-API-Version']);
 			$this->assertSame('company_fixture', $this->calls[0]['headers']['X-API-Key']);
 		}
 	}
@@ -71,7 +71,7 @@ final class CompanyDirectoryTest extends TestCase
 		$this->assertSame(json_decode(json_encode($page, JSON_THROW_ON_ERROR), true), $client->companySearch(query: 'GitLab', limit: 4, deep: true));
 		$this->assertSame($empty, $client->companySearch(query: 'GitLab', limit: 4, cursor: $page['next'], deep: true));
 		$this->assertCount(6, $this->calls);
-		$this->assertSame(['q' => 'GitLab', 'limit' => '4', 'cursor' => 'opaque+/=', 'deep' => 'true'], $this->params(5));
+		$this->assertSame(['q' => 'GitLab', 'limit' => '4', 'cursor' => 'opaque+/='], $this->params(5));
 	}
 
 	public function testApiValidationAndNotFoundErrors(): void
@@ -91,7 +91,7 @@ final class CompanyDirectoryTest extends TestCase
 		$client = $this->client([[200, $body]]);
 		$this->assertSame($body, $client->company('51 824 753 556', country: 'AU', deep: true, lang: 'fr'));
 		$this->assertSame('/company/51%20824%20753%20556', parse_url($this->calls[0]['url'], PHP_URL_PATH));
-		$this->assertSame(['country' => 'AU', 'deep' => 'true', 'lang' => 'fr'], $this->params(0));
+		$this->assertSame(['country' => 'AU', 'lang' => 'fr'], $this->params(0));
 		$client = $this->client([[503, []], [503, []], [200, []]], retries: null);
 		$this->assertSame([], $client->companyId('co_caczn6wf36hj', deep: true));
 		$this->assertCount(3, $this->calls);
@@ -114,7 +114,7 @@ final class CompanyDirectoryTest extends TestCase
 	{
 		$section = explode("## Company directory\n", file_get_contents(dirname(__DIR__) . '/README.md'), 2)[1];
 		preg_match('/```php\n(.*?)```/s', $section, $match);
-		$parse = $this->client([[200, ['companies' => [], 'next' => 'opaque+/=']], [200, ['deep' => []]], [200, ['companies' => [], 'next' => null]], [200, ['scope' => 'sample']]]);
+		$parse = $this->client([[200, ['companies' => [], 'next' => '/company?q=GitLab&country=US&limit=5&cursor=opaque%2B%2F%3D']], [200, ['deep' => []]], [200, ['companies' => [], 'next' => null]], [200, ['scope' => 'sample']]]);
 		eval($match[1]);
 		$this->assertCount(3, $this->calls);
 		$this->assertSame('/company/id/co_caczn6wf36hj', parse_url($this->calls[1]['url'], PHP_URL_PATH));

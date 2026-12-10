@@ -23,7 +23,7 @@ final class NaturalContractTest extends TestCase
             $this->assertSame('/email/verify', parse_url($url, PHP_URL_PATH));
             parse_str(parse_url($url, PHP_URL_QUERY), $query);
             $this->assertSame(['email' => $result['email']], $query);
-            $this->assertSame('2.2.0', $headers['X-API-Version']);
+            $this->assertSame('2.4.0', $headers['X-API-Version']);
             $this->assertSame('GET', $method);
             $this->assertNull($body);
         }

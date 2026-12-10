@@ -11,6 +11,10 @@ class ParseAPIError extends \Exception
 {
 	/** Present only on structured HTTP 409 ambiguous_city responses. Identity fields only. @var list<array<string, mixed>> */
 	public array $candidates;
+	/** @var list<array<string, string|null>>|null */
+	public ?array $matches = null;
+	/** @var list<string>|null */
+	public ?array $countries = null;
 	public function __construct(
 		public readonly int $status,
 		public readonly string $errorCode,

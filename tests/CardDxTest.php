@@ -32,7 +32,7 @@ final class CardDxTest extends TestCase
 		$body = ['bin'=>'001234', 'brand'=>null, 'brand_name'=>null, 'logo'=>'https://cdn.parseapi.com/card/generic.svg', 'deep'=>['prefix'=>'001234', 'issuer'=>null, 'country'=>null, 'type'=>null, 'prepaid'=>false]];
 		$client = new Client('fixture', transport: static function($url) use (&$calls, $body) { $calls[]=$url; return [200, [], json_encode($body)]; });
 		$this->assertSame($body, $client->card('00-1234', deep:true));
-		$this->assertSame(['https://api.parseapi.com/card/00-1234?deep=true'], $calls);
+		$this->assertSame(['https://api.parseapi.com/card/00-1234'], $calls);
 	}
 
 	public function testLongRetryAfterReturnsOriginalErrorWithoutSleeping(): void
