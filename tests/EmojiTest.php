@@ -29,7 +29,7 @@ final class EmojiTest extends TestCase
 		parse_str(parse_url($calls[4]['url'],PHP_URL_QUERY), $parse); $this->assertSame(['text'=>'x 👍🏿 👍🏿','lang'=>'fr'],$parse);
 		$this->assertSame('GET', $calls[4]['method']);
 		$this->assertNull($calls[4]['body']);
-		$this->assertSame('2.4.0',$calls[4]['headers']['X-API-Version']);
+		$this->assertSame('2.5.0',$calls[4]['headers']['X-API-Version']);
 		$this->assertCount(5, $calls);
 	}
 	public function testFullDownloadMetadataAndArtwork(): void

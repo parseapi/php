@@ -11,10 +11,22 @@ use PHPUnit\Framework\TestCase;
 
 final class ClientTest extends TestCase
 {
+	public function testTaskAndBusinessDate(): void
+	{
+		$client = $this->stubClient();
+		$client->taskLookup('task_1', ['input' => 'test'], 'request-123');
+		$this->assertSame('POST', $this->calls[0]['method']);
+		$this->assertSame('request-123', $this->calls[0]['headers']['Idempotency-Key']);
+		$client->taskCancel('task_1');
+		$this->assertSame('{}', $this->calls[1]['body']);
+		$client->holidayBusinessDate('US', '2026-01-15', -2, '0,6');
+		$this->assertStringContainsString('business_days=-2', $this->calls[2]['url']);
+	}
+
 	public function testResourceSpecificLookupChoices(): void
 	{
 		$cases = [
-			['{"code":"ambiguous_company","matches":[{"id":"co_4qjm36kuqrnn","name":"TEEKAY CORP LTD"}]}', 'id', 'co_4qjm36kuqrnn'],
+			['{"code":"ambiguous_company","matches":[{"id":"co_4qjm36kuqrnn","name":"TEEKAY CORP LTD"}]}', 'company', 'co_4qjm36kuqrnn'],
 			['{"code":"ambiguous_state","matches":[{"country":"AR","state":"F","name":"La Rioja","type":null}]}', 'state', 'F'],
 			['{"code":"ambiguous_county","matches":[{"country":"US","state":null,"county":"01129","name":"Washington County"}]}', 'county', '01129'],
 			['{"code":"ambiguous_emoji","matches":[{"emoji":"#️⃣","name":"Keycap: #"}]}', 'emoji', '#️⃣'],
@@ -35,10 +47,10 @@ final class ClientTest extends TestCase
 		$conflict = ['code' => 'ambiguous_city', 'matches' => [$choice + ['internal' => 'omit']]];
 		$client = $this->stubClient([[409, [], json_encode($conflict)], [200, [], '{}'], [200, [], '{}']]);
 		try { $client->city('Portland'); $this->fail('Expected conflict'); }
-		catch (ParseAPIError $error) { $this->assertSame([$choice], $error->matches); }
-		$client->cityNearbyId($error->matches[0]['id'], limit: 1);
+		catch (ParseAPIError $error) { $this->assertSame([['city' => $choice['id'], 'state' => 'OR']], $error->matches); }
+		$client->cityNearbyId($error->matches[0]['city'], limit: 1);
 		$client->emojiConvert('👍', 'to_shortcodes');
-		$this->assertSame(['2.4.0', '2.4.0', '2.4.0'], array_column(array_column($this->calls, 'headers'), 'X-API-Version'));
+		$this->assertSame(['2.5.0', '2.5.0', '2.5.0'], array_column(array_column($this->calls, 'headers'), 'X-API-Version'));
 		$this->assertStringEndsWith('/city/id/city_ybw9xzwp7qrq/nearby?limit=1', $this->calls[1]['url']);
 		$this->assertStringContainsString('shortcode_source=cldr', $this->calls[2]['url']);
 	}
@@ -77,7 +89,7 @@ final class ClientTest extends TestCase
 			$this->assertSame($body, $client->stack('example.com'));
 			$this->assertSame('https://api.parseapi.com/stack/b%C3%BCcher.example?pretty=true', $this->calls[0]['url']);
 			$this->assertSame('https://api.parseapi.com/stack/example.com', $this->calls[1]['url']);
-			$this->assertSame('2.4.0', $this->calls[0]['headers']['X-API-Version']);
+			$this->assertSame('2.5.0', $this->calls[0]['headers']['X-API-Version']);
 		}
 	}
 

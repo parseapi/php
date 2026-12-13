@@ -68,8 +68,8 @@ expectOk('countryStates', fn () => $parse->countryStates('US'), fn ($r) => count
 expectOk('state', fn () => $parse->state('NC', country: 'US'), fn ($r) => $r['name'] === 'North Carolina' ? null : 'wrong');
 expectOk('stateDistricts', fn () => $parse->stateDistricts('NC', country: 'US'), fn ($r) => !empty($r['districts']) ? null : 'empty');
 expectOk('district', fn () => $parse->district('37081'), fn ($r) => str_contains($r['name'], 'Guilford') ? null : 'wrong district');
-expectOk('city', fn () => $parse->city('charlotte', country: 'US'), fn ($r) => ($r['name'] === 'Charlotte' && str_starts_with((string) ($r['id'] ?? ''), 'city_')) ? null : 'wrong city');
-expectOk('cityId', fn () => $parse->cityId($parse->city('charlotte', country: 'US')['id']), fn ($r) => $r['name'] === 'Charlotte' ? null : 'wrong city');
+expectOk('city', fn () => $parse->city('charlotte', country: 'US'), fn ($r) => ($r['name'] === 'Charlotte' && str_starts_with((string) ($r['city'] ?? ''), 'city_')) ? null : 'wrong city');
+expectOk('cityId', fn () => $parse->cityId($parse->city('charlotte', country: 'US')['city']), fn ($r) => $r['name'] === 'Charlotte' ? null : 'wrong city');
 expectOk('citySearch', fn () => $parse->citySearch('char', country: 'US', limit: 5), fn ($r) => !empty($r['cities']) ? null : 'empty');
 expectOk('cityNearest', fn () => $parse->cityNearest(35.2271, -80.8431), fn ($r) => array_key_exists('distance', $r) ? null : 'no distance');
 expectOk('postal', fn () => $parse->postal('28202', country: 'US'), fn ($r) => $r['city'] === 'Charlotte' ? null : 'wrong city');

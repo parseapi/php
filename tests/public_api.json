@@ -36,6 +36,10 @@
                 "parameters": [],
                 "return": "array"
             },
+            "account": {
+                "parameters": [],
+                "return": "array"
+            },
             "address": {
                 "parameters": [
                     {
@@ -1004,6 +1008,24 @@
                 ],
                 "return": "array"
             },
+            "companyCik": {
+                "parameters": [
+                    {
+                        "name": "cik",
+                        "type": "string"
+                    }
+                ],
+                "return": "array"
+            },
+            "companyDomain": {
+                "parameters": [
+                    {
+                        "name": "domain",
+                        "type": "string"
+                    }
+                ],
+                "return": "array"
+            },
             "companyId": {
                 "parameters": [
                     {
@@ -1083,6 +1105,20 @@
                 ],
                 "return": "array"
             },
+            "companyTicker": {
+                "parameters": [
+                    {
+                        "name": "ticker",
+                        "type": "string"
+                    },
+                    {
+                        "name": "exchange",
+                        "type": "?string",
+                        "default": null
+                    }
+                ],
+                "return": "array"
+            },
             "continent": {
                 "parameters": [
                     {
@@ -1109,6 +1145,14 @@
                         "default": null
                     }
                 ],
+                "return": "array"
+            },
+            "continents": {
+                "parameters": [],
+                "return": "array"
+            },
+            "countries": {
+                "parameters": [],
                 "return": "array"
             },
             "country": {
@@ -1642,6 +1686,50 @@
                 ],
                 "return": "array"
             },
+            "holidayBusinessDate": {
+                "parameters": [
+                    {
+                        "name": "country",
+                        "type": "string"
+                    },
+                    {
+                        "name": "startDate",
+                        "type": "string"
+                    },
+                    {
+                        "name": "businessDays",
+                        "type": "int"
+                    },
+                    {
+                        "name": "weekend",
+                        "type": "string"
+                    },
+                    {
+                        "name": "region",
+                        "type": "?string",
+                        "default": null
+                    }
+                ],
+                "return": "array"
+            },
+            "holidayCalendar": {
+                "parameters": [
+                    {
+                        "name": "country",
+                        "type": "string"
+                    },
+                    {
+                        "name": "year",
+                        "type": "int"
+                    },
+                    {
+                        "name": "region",
+                        "type": "?string",
+                        "default": null
+                    }
+                ],
+                "return": "array"
+            },
             "holidayDate": {
                 "parameters": [
                     {
@@ -1651,6 +1739,67 @@
                     {
                         "name": "date",
                         "type": "string"
+                    }
+                ],
+                "return": "array"
+            },
+            "holidayMonth": {
+                "parameters": [
+                    {
+                        "name": "country",
+                        "type": "string"
+                    },
+                    {
+                        "name": "month",
+                        "type": "string"
+                    }
+                ],
+                "return": "array"
+            },
+            "holidayRange": {
+                "parameters": [
+                    {
+                        "name": "country",
+                        "type": "string"
+                    },
+                    {
+                        "name": "fromDate",
+                        "type": "string"
+                    },
+                    {
+                        "name": "toDate",
+                        "type": "string"
+                    },
+                    {
+                        "name": "region",
+                        "type": "?string",
+                        "default": null
+                    }
+                ],
+                "return": "array"
+            },
+            "holidayWorkdays": {
+                "parameters": [
+                    {
+                        "name": "country",
+                        "type": "string"
+                    },
+                    {
+                        "name": "fromDate",
+                        "type": "string"
+                    },
+                    {
+                        "name": "toDate",
+                        "type": "string"
+                    },
+                    {
+                        "name": "weekend",
+                        "type": "string"
+                    },
+                    {
+                        "name": "region",
+                        "type": "?string",
+                        "default": null
                     }
                 ],
                 "return": "array"
@@ -1737,6 +1886,15 @@
                         "name": "lang",
                         "type": "?string",
                         "default": null
+                    }
+                ],
+                "return": "array"
+            },
+            "languageDetect": {
+                "parameters": [
+                    {
+                        "name": "text",
+                        "type": "string"
                     }
                 ],
                 "return": "array"
@@ -1935,6 +2093,15 @@
                 ],
                 "return": "array"
             },
+            "preflight": {
+                "parameters": [
+                    {
+                        "name": "input",
+                        "type": "array"
+                    }
+                ],
+                "return": "array"
+            },
             "stack": {
                 "parameters": [
                     {
@@ -2022,6 +2189,54 @@
                         "name": "lang",
                         "type": "?string",
                         "default": null
+                    }
+                ],
+                "return": "array"
+            },
+            "taskCancel": {
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string"
+                    }
+                ],
+                "return": "array"
+            },
+            "taskCreate": {
+                "parameters": [
+                    {
+                        "name": "input",
+                        "type": "array"
+                    },
+                    {
+                        "name": "requestId",
+                        "type": "string"
+                    }
+                ],
+                "return": "array"
+            },
+            "taskGet": {
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string"
+                    }
+                ],
+                "return": "array"
+            },
+            "taskLookup": {
+                "parameters": [
+                    {
+                        "name": "id",
+                        "type": "string"
+                    },
+                    {
+                        "name": "input",
+                        "type": "array"
+                    },
+                    {
+                        "name": "requestId",
+                        "type": "string"
                     }
                 ],
                 "return": "array"

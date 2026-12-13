@@ -12,8 +12,8 @@ namespace ParseAPI;
  */
 final class Client
 {
-	public const VERSION = '1.14.0';
-	private const API_VERSION = '2.4.0';
+	public const VERSION = '1.15.0';
+	private const API_VERSION = '2.5.0';
 
 	private const DEFAULT_BASE_URL = 'https://api.parseapi.com';
 	private const RETRY_STATUS = [429, 500, 502, 503, 504];
@@ -515,9 +515,94 @@ final class Client
 		return $this->get('/date', ['to' => $to, 'deep' => $deep, 'lang' => $lang]);
 	}
 
+	public function continents(): array
+	{
+		return $this->get('/continent');
+	}
+
+	public function countries(): array
+	{
+		return $this->get('/country');
+	}
+
+	public function account(): array
+	{
+		return $this->get('/account');
+	}
+
+	public function companyDomain(string $domain): array
+	{
+		return $this->get('/company/domain/' . rawurlencode($domain));
+	}
+
+	public function companyTicker(string $ticker, ?string $exchange = null): array
+	{
+		return $this->get('/company/ticker/' . rawurlencode($ticker), ['exchange' => $exchange]);
+	}
+
+	public function companyCik(string $cik): array
+	{
+		return $this->get('/company/cik/' . rawurlencode($cik));
+	}
+
+	public function languageDetect(string $text): array
+	{
+		return $this->get('/language/detect', ['text' => $text]);
+	}
+
+	public function holidayCalendar(string $country, int $year, ?string $region = null): array
+	{
+		return $this->get('/holiday/' . rawurlencode($country) . '/calendar', ['year' => $year, 'region' => $region]);
+	}
+
+	public function holidayRange(string $country, string $fromDate, string $toDate, ?string $region = null): array
+	{
+		return $this->get('/holiday/' . rawurlencode($country) . '/range', ['from' => $fromDate, 'to' => $toDate, 'region' => $region]);
+	}
+
+	public function holidayWorkdays(string $country, string $fromDate, string $toDate, string $weekend, ?string $region = null): array
+	{
+		return $this->get('/holiday/' . rawurlencode($country) . '/workdays', ['from' => $fromDate, 'to' => $toDate, 'weekend' => $weekend, 'region' => $region]);
+	}
+
+	public function holidayBusinessDate(string $country, string $startDate, int $businessDays, string $weekend, ?string $region = null): array
+	{
+		return $this->get('/holiday/' . rawurlencode($country) . '/business-date', ['start_date' => $startDate, 'business_days' => $businessDays, 'weekend' => $weekend, 'region' => $region]);
+	}
+
+	public function preflight(array $input): array
+	{
+		return $this->get('/agent/preflight', [], [], $input);
+	}
+
+	public function taskCreate(array $input, string $requestId): array
+	{
+		return $this->get('/agent/task', [], ['Idempotency-Key' => $requestId], $input);
+	}
+
+	public function taskGet(string $id): array
+	{
+		return $this->get('/agent/task/' . rawurlencode($id));
+	}
+
+	public function taskCancel(string $id): array
+	{
+		return $this->get('/agent/task/' . rawurlencode($id) . '/cancel', [], [], (object) []);
+	}
+
+	public function taskLookup(string $id, array $input, string $requestId): array
+	{
+		return $this->get('/agent/task/' . rawurlencode($id) . '/lookup', [], ['Idempotency-Key' => $requestId], $input);
+	}
+
 	public function holiday(string $country, ?int $year = null): array
 	{
 		return $this->get('/holiday/' . rawurlencode($country), ['year' => $year]);
+	}
+
+	public function holidayMonth(string $country, string $month): array
+	{
+		return $this->holidayDate($country, $month);
 	}
 
 	public function holidayDate(string $country, string $date): array
@@ -596,9 +681,9 @@ final class Client
 		return !$this->timeoutExplicit && str_starts_with($path, '/stack/') ? 35.0 : $this->timeout;
 	}
 
-	private function get(string $path, array $query = [], array $headers = [], ?array $json = null): array
+	private function get(string $path, array $query = [], array $headers = [], array|\stdClass|null $json = null): array
 	{
-		$retries = $this->retriesFor($path, $query);
+		$retries = str_starts_with($path, '/agent/task') ? 0 : $this->retriesFor($path, $query);
 		$clean = [];
 		foreach ($query as $name => $value) {
 			if (in_array($name, ['deep', 'details', 'page'], true) || $value === null || $value === false) {
@@ -611,7 +696,7 @@ final class Client
 			$url .= '?' . http_build_query($clean);
 		}
 
-		if ($json === null && in_array($path, ['/email/verify', '/emoji/parse', '/emoji/convert', '/useragent'], true)) {
+		if ($json === null && in_array($path, ['/language/detect', '/email/verify', '/emoji/parse', '/emoji/convert', '/useragent'], true)) {
 			$field = match ($path) { '/email/verify' => 'email', '/useragent' => 'ua', default => 'text' };
 			$value = $query[$field] ?? null;
 			if (!is_string($value) || preg_match('//u', $value) !== 1 || strlen($url) > 8000) {
@@ -755,8 +840,9 @@ final class Client
 		if ($status === 409 && $error->errorCode === 'ambiguous_city' && is_array($rows) && array_is_list($rows)) {
 			$candidates = [];
 			foreach (array_slice($rows, 0, 2) as $row) {
-				if (!is_array($row) || !is_string($row['id'] ?? null) || !preg_match('/^city_[a-z0-9]{12}$/D', $row['id']) || (array_key_exists('object', $row) && $row['object'] !== 'city')) { continue; }
-				$candidate = ['id' => $row['id'], 'object' => 'city'];
+				$key = is_array($row) && isset($parsed['matches']) && array_key_exists('city', $row) ? 'city' : 'id';
+				if (!is_array($row) || !is_string($row[$key] ?? null) || !preg_match('/^city_[a-z0-9]{12}$/D', $row[$key]) || (array_key_exists('object', $row) && $row['object'] !== 'city')) { continue; }
+				$candidate = [(isset($parsed['matches']) ? 'city' : 'id') => $row[$key], 'object' => 'city'];
 				foreach (['name', 'name_local', 'country', 'country_name', 'state', 'state_name', 'type'] as $field) {
 					if (array_key_exists($field, $row) && ($row[$field] === null || (is_string($row[$field]) && preg_match_all('/./us', $row[$field]) <= 255))) { $candidate[$field] = $row[$field]; }
 				}
@@ -782,11 +868,14 @@ final class Client
 				$rows = $error->errorCode === 'ambiguous_company' ? array_slice($rows, 0, 2) : $rows;
 				foreach ($rows as $row) {
 					if (!is_array($row)) continue;
-					foreach ($fields as $field) {
+					$keys = $error->errorCode === 'ambiguous_company' && array_key_exists('company', $row) ? ['company', 'name'] : $fields;
+					foreach ($keys as $field) {
 						$nullable = ($error->errorCode === 'ambiguous_state' && $field === 'type') || ($error->errorCode === 'ambiguous_county' && $field === 'state');
 						if (!array_key_exists($field, $row) || !(is_string($row[$field]) || ($nullable && $row[$field] === null))) continue 2;
 					}
-					$error->matches[] = array_intersect_key($row, array_flip($fields));
+					$error->matches[] = $error->errorCode === 'ambiguous_company'
+						? ['company' => $row[$keys[0]], 'name' => $row['name']]
+						: array_intersect_key($row, array_flip($keys));
 				}
 			}
 		}
