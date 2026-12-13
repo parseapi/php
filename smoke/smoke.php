@@ -68,11 +68,11 @@ expectOk('countryStates', fn () => $parse->countryStates('US'), fn ($r) => count
 expectOk('state', fn () => $parse->state('NC', country: 'US'), fn ($r) => $r['name'] === 'North Carolina' ? null : 'wrong');
 expectOk('stateDistricts', fn () => $parse->stateDistricts('NC', country: 'US'), fn ($r) => !empty($r['districts']) ? null : 'empty');
 expectOk('district', fn () => $parse->district('37081'), fn ($r) => str_contains($r['name'], 'Guilford') ? null : 'wrong district');
-expectOk('city', fn () => $parse->city('charlotte', country: 'US'), fn ($r) => ($r['name'] === 'Charlotte' && str_starts_with((string) ($r['city'] ?? ''), 'city_')) ? null : 'wrong city');
-expectOk('cityId', fn () => $parse->cityId($parse->city('charlotte', country: 'US')['city']), fn ($r) => $r['name'] === 'Charlotte' ? null : 'wrong city');
+expectOk('city', fn () => $parse->city('charlotte', country: 'US', state: 'NC'), fn ($r) => ($r['name'] === 'Charlotte' && str_starts_with((string) ($r['city'] ?? ''), 'city_')) ? null : 'wrong city');
+expectOk('cityId', fn () => $parse->cityId($parse->city('charlotte', country: 'US', state: 'NC')['city']), fn ($r) => $r['name'] === 'Charlotte' ? null : 'wrong city');
 expectOk('citySearch', fn () => $parse->citySearch('char', country: 'US', limit: 5), fn ($r) => !empty($r['cities']) ? null : 'empty');
 expectOk('cityNearest', fn () => $parse->cityNearest(35.2271, -80.8431), fn ($r) => array_key_exists('distance', $r) ? null : 'no distance');
-expectOk('postal', fn () => $parse->postal('28202', country: 'US'), fn ($r) => $r['city'] === 'Charlotte' ? null : 'wrong city');
+expectOk('postal', fn () => $parse->postal('28202', country: 'US'), fn ($r) => $r['city_name'] === 'Charlotte' ? null : 'wrong city');
 expectOk('postalNearby', fn () => $parse->postalNearby('28202', country: 'US', radius: 40), fn ($r) => !empty($r['nearby']) ? null : 'empty');
 expectOk('postalDistance', fn () => $parse->postalDistance('28202', '10001', country: 'US'), fn ($r) => $r['distance'] > 800 && $r['distance'] < 1000 ? null : "distance {$r['distance']}");
 expectOk('address', fn () => $parse->address('1600 Pennsylvania Ave NW, Washington, DC 20500', country: 'US'), fn ($r) => $r['valid'] === true ? null : 'not valid');
