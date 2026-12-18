@@ -18,7 +18,7 @@ final class Client
 	private const DEFAULT_BASE_URL = 'https://api.parseapi.com';
 	private const RETRY_STATUS = [429, 500, 502, 503, 504];
 	private const RETRY_AFTER_CAP = 5.0;
-	private const METERED_CORE = ['carrier', 'caller', 'hlr', 'litigator', 'reassigned'];
+	private const METERED_CORE = ['carrier', 'caller', 'hlr'];
 
 	private string $apiKey;
 	private string $baseUrl;
